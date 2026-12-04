@@ -238,22 +238,39 @@ with tab_simulacion:
         status_text = st.empty()
         
         for step in range(num_steps):
-            # Worker 1a
+            # --- Worker 1, rama a ---
             v_1a, phi_1a = flujo_lie_trotter(v, phi, dt, orden='AB')
-            # Worker 1b
-            v_1b, phi_1b = flujo_lie_trotter(v, phi, dt, orden='BA')
-            # Worker 2
-            v_2, phi_2 = flujo_lie_trotter(v, phi, dt/2, orden='AB')
-            v_2, phi_2 = flujo_lie_trotter(v_2, phi_2, dt/2, orden='AB')
-            # Worker 3
-            v_3, phi_3 = flujo_lie_trotter(v, phi, dt/2, orden='BA')
-            v_3, phi_3 = flujo_lie_trotter(v_3, phi_3, dt/2, orden='BA')
-            
-            # Chequeo de fallo en B2
-            if v_1a is None or v_1b is None or v_2 is None or v_3 is None:
-                error_msg = "La raíz de B2 se volvió negativa. Reduzca el paso de tiempo dt."
+            if v_1a is None:
+                error_msg = "La raíz de B2 se volvió negativa en el Worker 1a. Reduzca dt."
                 break
-            
+        
+            # --- Worker 1, rama b ---
+            v_1b, phi_1b = flujo_lie_trotter(v, phi, dt, orden='BA')
+            if v_1b is None:
+                error_msg = "La raíz de B2 se volvió negativa en el Worker 1b. Reduzca dt."
+                break
+        
+            # --- Worker 2 ---
+            v_2, phi_2 = flujo_lie_trotter(v, phi, dt/2, orden='AB')
+            if v_2 is None:
+                error_msg = "La raíz de B2 se volvió negativa en el Worker 2 (primer paso). Reduzca dt."
+                break
+            v_2, phi_2 = flujo_lie_trotter(v_2, phi_2, dt/2, orden='AB')
+            if v_2 is None:
+                error_msg = "La raíz de B2 se volvió negativa en el Worker 2 (segundo paso). Reduzca dt."
+                break
+        
+            # --- Worker 3 ---
+            v_3, phi_3 = flujo_lie_trotter(v, phi, dt/2, orden='BA')
+            if v_3 is None:
+                error_msg = "La raíz de B2 se volvió negativa en el Worker 3 (primer paso). Reduzca dt."
+                break
+            v_3, phi_3 = flujo_lie_trotter(v_3, phi_3, dt/2, orden='BA')
+            if v_3 is None:
+                error_msg = "La raíz de B2 se volvió negativa en el Worker 3 (segundo paso). Reduzca dt."
+                break
+        
+            # --- Combinación ---
             v = w1 * v_1a + w1 * v_1b + w2 * v_2 + w2 * v_3
             phi = w1 * phi_1a + w1 * phi_1b + w2 * phi_2 + w2 * phi_3
             

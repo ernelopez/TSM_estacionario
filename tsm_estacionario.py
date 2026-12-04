@@ -241,45 +241,45 @@ with tab_simulacion:
             # --- Worker 1, rama a ---
             v_1a, phi_1a = flujo_lie_trotter(v, phi, dt, orden='AB')
             if v_1a is None:
-                error_msg = "La raíz de B2 se volvió negativa en el Worker 1a. Reduzca dt."
+                error_msg = f"La raíz de B2 se volvió negativa en el Worker 1a, paso {step}. Reduzca dt."
                 break
         
             # --- Worker 1, rama b ---
             v_1b, phi_1b = flujo_lie_trotter(v, phi, dt, orden='BA')
             if v_1b is None:
-                error_msg = "La raíz de B2 se volvió negativa en el Worker 1b. Reduzca dt."
+                error_msg = f"La raíz de B2 se volvió negativa en el Worker 1b, paso {step}. Reduzca dt."
                 break
         
             # --- Worker 2 ---
             v_2, phi_2 = flujo_lie_trotter(v, phi, dt/2, orden='AB')
             if v_2 is None:
-                error_msg = "La raíz de B2 se volvió negativa en el Worker 2 (primer paso). Reduzca dt."
+                error_msg = f"La raíz de B2 se volvió negativa en el Worker 2 (primer paso), paso {step}. Reduzca dt."
                 break
             v_2, phi_2 = flujo_lie_trotter(v_2, phi_2, dt/2, orden='AB')
             if v_2 is None:
-                error_msg = "La raíz de B2 se volvió negativa en el Worker 2 (segundo paso). Reduzca dt."
+                error_msg = f"La raíz de B2 se volvió negativa en el Worker 2 (segundo paso), paso {step}. Reduzca dt."
                 break
         
             # --- Worker 3 ---
             v_3, phi_3 = flujo_lie_trotter(v, phi, dt/2, orden='BA')
             if v_3 is None:
-                error_msg = "La raíz de B2 se volvió negativa en el Worker 3 (primer paso). Reduzca dt."
+                error_msg = f"La raíz de B2 se volvió negativa en el Worker 3 (primer paso), paso {step}. Reduzca dt."
                 break
             v_3, phi_3 = flujo_lie_trotter(v_3, phi_3, dt/2, orden='BA')
             if v_3 is None:
-                error_msg = "La raíz de B2 se volvió negativa en el Worker 3 (segundo paso). Reduzca dt."
+                error_msg = f"La raíz de B2 se volvió negativa en el Worker 3 (segundo paso), paso {step}. Reduzca dt."
                 break
         
             # --- Combinación ---
             v = w1 * v_1a + w1 * v_1b + w2 * v_2 + w2 * v_3
             phi = w1 * phi_1a + w1 * phi_1b + w2 * phi_2 + w2 * phi_3
-            
+        
             if step % max(1, num_steps // 100) == 0:
                 norma_v.append(np.linalg.norm(v) * dx)
                 energia_E.append(calcular_energia_E(v, phi))
                 progress_bar.progress(min(1.0, (step + 1) / num_steps))
                 status_text.text(f"Paso {step+1}/{num_steps}")
-            
+        
             if np.isnan(v).any() or np.isnan(phi).any():
                 error_msg = f"NaN detectado en el paso {step}. Reduzca dt."
                 break
@@ -290,59 +290,58 @@ with tab_simulacion:
         # --- Resultados ---
         if error_msg:
             st.error(error_msg)
+            st.warning("No se muestran gráficos porque la simulación no terminó correctamente.")
         else:
             st.success("Simulación completada con éxito.")
-        
-        # --- Gráficos ---
-        fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-        
-        c1 = axes[0].contourf(X, Y, np.abs(v_ini), cmap='viridis', levels=20)
-        axes[0].set_title(r'$|v|$ inicial')
-        fig.colorbar(c1, ax=axes[0])
-        
-        c2 = axes[1].contourf(X, Y, np.angle(v_ini), cmap='hsv', levels=20)
-        axes[1].set_title(r'Fase de $v$ inicial')
-        fig.colorbar(c2, ax=axes[1])
-        
-        c3 = axes[2].contourf(X, Y, phi_ini, cmap='plasma', levels=20)
-        axes[2].set_title(r'$\varphi$ inicial')
-        fig.colorbar(c3, ax=axes[2])
-        plt.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
-        
-        fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-        
-        c1 = axes[0].contourf(X, Y, np.abs(v), cmap='viridis', levels=20)
-        axes[0].set_title(r'$|v|$ final')
-        fig.colorbar(c1, ax=axes[0])
-        
-        c2 = axes[1].contourf(X, Y, np.angle(v), cmap='hsv', levels=20)
-        axes[1].set_title(r'Fase de $v$ final')
-        fig.colorbar(c2, ax=axes[1])
-        
-        c3 = axes[2].contourf(X, Y, phi, cmap='plasma', levels=20)
-        axes[2].set_title(r'$\varphi$ final')
-        fig.colorbar(c3, ax=axes[2])
-        plt.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
-        
-        fig, axes = plt.subplots(1, 2, figsize=(14, 4))
-        
-        tiempos = np.arange(len(norma_v)) * max(1, num_steps // 100) * dt
-        axes[0].plot(tiempos, norma_v, color='blue')
-        axes[0].set_title('Evolución de la Norma')
-        axes[0].set_xlabel('Tiempo')
-        axes[0].set_ylabel('Norma L2')
-        
-        axes[1].plot(tiempos, energia_E, color='red')
-        axes[1].set_title(r'Evolución de la Energía $\mathcal{E}$')
-        axes[1].set_xlabel('Tiempo')
-        axes[1].set_ylabel('Energía')
-        
-        plt.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
-    else:
-        st.info("Configure los parámetros en la barra lateral y presione 'Ejecutar Simulación'.")
+            
+            # --- Gráficos ---
+            fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+            
+            c1 = axes[0].contourf(X, Y, np.abs(v_ini), cmap='viridis', levels=20)
+            axes[0].set_title(r'$|v|$ inicial')
+            fig.colorbar(c1, ax=axes[0])
+            
+            c2 = axes[1].contourf(X, Y, np.angle(v_ini), cmap='hsv', levels=20)
+            axes[1].set_title(r'Fase de $v$ inicial')
+            fig.colorbar(c2, ax=axes[1])
+            
+            c3 = axes[2].contourf(X, Y, phi_ini, cmap='plasma', levels=20)
+            axes[2].set_title(r'$\varphi$ inicial')
+            fig.colorbar(c3, ax=axes[2])
+            plt.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+            
+            fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+            
+            c1 = axes[0].contourf(X, Y, np.abs(v), cmap='viridis', levels=20)
+            axes[0].set_title(r'$|v|$ final')
+            fig.colorbar(c1, ax=axes[0])
+            
+            c2 = axes[1].contourf(X, Y, np.angle(v), cmap='hsv', levels=20)
+            axes[1].set_title(r'Fase de $v$ final')
+            fig.colorbar(c2, ax=axes[1])
+            
+            c3 = axes[2].contourf(X, Y, phi, cmap='plasma', levels=20)
+            axes[2].set_title(r'$\varphi$ final')
+            fig.colorbar(c3, ax=axes[2])
+            plt.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+            
+            fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+            
+            tiempos = np.arange(len(norma_v)) * max(1, num_steps // 100) * dt
+            axes[0].plot(tiempos, norma_v, color='blue')
+            axes[0].set_title('Evolución de la Norma')
+            axes[0].set_xlabel('Tiempo')
+            axes[0].set_ylabel('Norma L2')
+            
+            axes[1].plot(tiempos, energia_E, color='red')
+            axes[1].set_title(r'Evolución de la Energía $\mathcal{E}$')
+            axes[1].set_xlabel('Tiempo')
+            axes[1].set_ylabel('Energía')
+            
+            plt.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)

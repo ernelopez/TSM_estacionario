@@ -336,31 +336,33 @@ with tab_simulacion:
             st.pyplot(fig)
             plt.close(fig)
             
-            fig, axes = plt.subplots(1, 2, figsize=(14, 4))
+            # --- Gráficos de evolución (los tres juntos) ---
+            fig, axes = plt.subplots(1, 3, figsize=(18, 4))
             
             tiempos = np.arange(len(norma_v)) * intervalo_guardado * dt
+            tiempos_P = np.arange(len(P_hist)) * intervalo_guardado * dt
+            
+            # Panel 1: Norma
             axes[0].plot(tiempos, norma_v, color='blue')
             axes[0].set_title('Evolución de la Norma')
             axes[0].set_xlabel('Tiempo')
             axes[0].set_ylabel('Norma L2')
+            axes[0].grid(True)
             
+            # Panel 2: Energía
             axes[1].plot(tiempos, energia_E, color='red')
-            axes[1].set_title(r'Evolución de la Energía $\mathcal{E}$')
+            axes[1].set_title('Evolución de la Energía E')
             axes[1].set_xlabel('Tiempo')
             axes[1].set_ylabel('Energía')
+            axes[1].grid(True)
             
-            plt.tight_layout()
-            st.pyplot(fig)
-            plt.close(fig)
+            # Panel 3: Error relativo de P
+            axes[2].plot(tiempos_P, P_hist, color='green')
+            axes[2].set_title('Error relativo de P: ΔP / P0')
+            axes[2].set_xlabel('Tiempo')
+            axes[2].set_ylabel('ΔP / P0')
+            axes[2].grid(True)
             
-            # --- Gráfico de conservación de P ---
-            fig, ax = plt.subplots(figsize=(8, 4))
-            tiempos_P = np.arange(len(P_hist)) * intervalo_guardado * dt
-            ax.plot(tiempos_P, P_hist, color='green')
-            ax.set_title(r'Error relativo de \(P\): $\Delta P / P_0$')
-            ax.set_xlabel('Tiempo')
-            ax.set_ylabel(r'$\Delta P / P_0$')
-            ax.grid(True)
             plt.tight_layout()
             st.pyplot(fig)
             plt.close(fig)

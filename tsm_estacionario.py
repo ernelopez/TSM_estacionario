@@ -78,20 +78,20 @@ with tab_teoria:
     \varphi(x,y,0) = A_\varphi \exp\left(-\frac{x^2 + y^2}{w_\varphi}\right)
     $$
 
-    donde $A_v$ y $A_\varphi$ son las amplitudes (configurables como "Amplitud de v" y "Amplitud de φ"), y $w_v$ y $w_\varphi$ son los anchos (configurables como "Ancho de v" y "Ancho de φ"). Se imponen condiciones de contorno de Dirichlet homogéneas en $\partial\Omega$.
+    donde \(A_v\) y \(A_\varphi\) son las amplitudes (configurables como "Amplitud de v" y "Amplitud de φ"), y \(w_v\) y \(w_\varphi\) son los anchos (configurables como "Ancho de v" y "Ancho de φ"). Se imponen condiciones de contorno de Dirichlet homogéneas en \(\partial\Omega\).
     """)
 
     st.header("Método de Splitting (TSM)")
     st.markdown(r"""
     El sistema se descompone en tres subproblemas:
 
-    1. **Subproblema Lineal $A$ (Difusión):** Se resuelve de forma exacta en el espacio de Fourier usando la **Transformada Discreta de Seno (DST)**, que respeta las condiciones de Dirichlet homogéneas.
+    1. **Subproblema Lineal \(A\) (Difusión):** Se resuelve de forma exacta en el espacio de Fourier usando la **Transformada Discreta de Seno (DST)**, que respeta las condiciones de Dirichlet homogéneas.
 
-    2. **Subproblema No Lineal $B_1$:** Tiene una constante de movimiento $\epsilon = \varphi^2 - \frac{1}{2}|v|^2$, lo que permite una solución analítica exacta (tres casos según el signo de $\epsilon$).
+    2. **Subproblema No Lineal \(B_1\):** Tiene una constante de movimiento \(\epsilon = \varphi^2 - \frac{1}{2}|v|^2\), lo que permite una solución analítica exacta (tres casos según el signo de \(\epsilon\)).
 
-    3. **Subproblema No Lineal $B_2$:** Se resuelve con un factor de escala $\rho = \left(1 - \frac{2\tau}{P}\mathcal{E}\right)^{-1/2}$, donde $P$ es la norma y $\mathcal{E}$ la energía.
+    3. **Subproblema No Lineal \(B_2\):** Se resuelve con un factor de escala \(\rho = \left(1 - \frac{2\tau}{P}\mathcal{E}\right)^{-1/2}\), donde \(P\) es la norma y \(\mathcal{E}\) la energía.
 
-    Para lograr **cuarto orden** en el tiempo, se utiliza el esquema de extrapolación de la Figura 1 del paper, que combina flujos de Lie-Trotter con pesos $w_1 = -1/6$ y $w_2 = 2/3$.
+    Para lograr **cuarto orden** en el tiempo, se utiliza el esquema de extrapolación de la Figura 1 del paper, que combina flujos de Lie-Trotter con pesos \(w_1 = -1/6\) y \(w_2 = 2/3\).
     """)
 
     st.info("Nota: El método es sensible a los parámetros. Si la raíz de B2 se vuelve negativa, reduzca el paso de tiempo dt.")
@@ -192,7 +192,7 @@ with tab_simulacion:
             E = calcular_energia_E(v, phi)
             raiz = 1.0 - (2.0 * dt_paso / P) * E
             if raiz <= 0:
-                return None, None  # Señal de fallo
+                return None, None
             rho = 1.0 / np.sqrt(raiz)
             return rho * v, phi
         
@@ -203,7 +203,7 @@ with tab_simulacion:
                 v, phi = paso_B2(v, phi, h, P)
                 if v is None:
                     return None, None
-            else:  # 'BA'
+            else:
                 v, phi = paso_B1(v, phi, h)
                 v, phi = paso_B2(v, phi, h, P)
                 if v is None:
@@ -225,6 +225,11 @@ with tab_simulacion:
         if P <= 0:
             st.error("La constante P es cero o negativa. Ajuste la amplitud de v.")
             st.stop()
+        
+        # --- Métricas de conservación ---
+        P0 = P
+        P_hist = [0.0]  # delta_P/P0 en t=0
+        intervalo_guardado = max(1, num_steps // 200)
         
         # --- Bucle TSM ---
         w1 = -1.0 / 6.0
@@ -274,9 +279,11 @@ with tab_simulacion:
             v = w1 * v_1a + w1 * v_1b + w2 * v_2 + w2 * v_3
             phi = w1 * phi_1a + w1 * phi_1b + w2 * phi_2 + w2 * phi_3
         
-            if step % max(1, num_steps // 100) == 0:
+            if step % intervalo_guardado == 0:
                 norma_v.append(np.linalg.norm(v) * dx)
                 energia_E.append(calcular_energia_E(v, phi))
+                P_actual = 0.5 * np.sum(np.abs(v)**2) * dx**2
+                P_hist.append((P_actual - P0) / P0)
                 progress_bar.progress(min(1.0, (step + 1) / num_steps))
                 status_text.text(f"Paso {step+1}/{num_steps}")
         
@@ -331,7 +338,7 @@ with tab_simulacion:
             
             fig, axes = plt.subplots(1, 2, figsize=(14, 4))
             
-            tiempos = np.arange(len(norma_v)) * max(1, num_steps // 100) * dt
+            tiempos = np.arange(len(norma_v)) * intervalo_guardado * dt
             axes[0].plot(tiempos, norma_v, color='blue')
             axes[0].set_title('Evolución de la Norma')
             axes[0].set_xlabel('Tiempo')
@@ -342,6 +349,18 @@ with tab_simulacion:
             axes[1].set_xlabel('Tiempo')
             axes[1].set_ylabel('Energía')
             
+            plt.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+            
+            # --- Gráfico de conservación de P ---
+            fig, ax = plt.subplots(figsize=(8, 4))
+            tiempos_P = np.arange(len(P_hist)) * intervalo_guardado * dt
+            ax.plot(tiempos_P, P_hist, color='green')
+            ax.set_title(r'Error relativo de \(P\): $\Delta P / P_0$')
+            ax.set_xlabel('Tiempo')
+            ax.set_ylabel(r'$\Delta P / P_0$')
+            ax.grid(True)
             plt.tight_layout()
             st.pyplot(fig)
             plt.close(fig)

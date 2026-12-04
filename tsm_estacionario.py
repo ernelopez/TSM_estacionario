@@ -78,20 +78,20 @@ with tab_teoria:
     \varphi(x,y,0) = A_\varphi \exp\left(-\frac{x^2 + y^2}{w_\varphi}\right)
     $$
 
-    donde \(A_v\) y \(A_\varphi\) son las amplitudes (configurables como "Amplitud de v" y "Amplitud de φ"), y \(w_v\) y \(w_\varphi\) son los anchos (configurables como "Ancho de v" y "Ancho de φ"). Se imponen condiciones de contorno de Dirichlet homogéneas en \(\partial\Omega\).
+    donde $A_v$ y $A_\varphi$ son las amplitudes (configurables como "Amplitud de v" y "Amplitud de φ"), y $w_v$ y $w_\varphi$ son los anchos (configurables como "Ancho de v" y "Ancho de φ"). Se imponen condiciones de contorno de Dirichlet homogéneas en \(\partial\Omega\).
     """)
 
     st.header("Método de Splitting (TSM)")
     st.markdown(r"""
     El sistema se descompone en tres subproblemas:
 
-    1. **Subproblema Lineal \(A\) (Difusión):** Se resuelve de forma exacta en el espacio de Fourier usando la **Transformada Discreta de Seno (DST)**, que respeta las condiciones de Dirichlet homogéneas.
+    1. **Subproblema Lineal $A$ (Difusión):** Se resuelve de forma exacta en el espacio de Fourier usando la **Transformada Discreta de Seno (DST)**, que respeta las condiciones de Dirichlet homogéneas.
 
-    2. **Subproblema No Lineal \(B_1\):** Tiene una constante de movimiento \(\epsilon = \varphi^2 - \frac{1}{2}|v|^2\), lo que permite una solución analítica exacta (tres casos según el signo de \(\epsilon\)).
+    2. **Subproblema No Lineal $B_1$:** Tiene una constante de movimiento $\epsilon = \varphi^2 - \frac{1}{2}|v|^2$, lo que permite una solución analítica exacta (tres casos según el signo de \(\epsilon\)).
 
-    3. **Subproblema No Lineal \(B_2\):** Se resuelve con un factor de escala \(\rho = \left(1 - \frac{2\tau}{P}\mathcal{E}\right)^{-1/2}\), donde \(P\) es la norma y \(\mathcal{E}\) la energía.
+    3. **Subproblema No Lineal $B_2$:** Se resuelve con un factor de escala $\rho = \left(1 - \frac{2\tau}{P}\mathcal{E}\right)^{-1/2}$, donde $P$ es la norma y $\mathcal{E}$ la energía.
 
-    Para lograr **cuarto orden** en el tiempo, se utiliza el esquema de extrapolación de la Figura 1 del paper, que combina flujos de Lie-Trotter con pesos \(w_1 = -1/6\) y \(w_2 = 2/3\).
+    Para lograr **cuarto orden** en el tiempo, se utiliza el esquema de extrapolación de la Figura 1 del paper, que combina flujos de Lie-Trotter con pesos $w_1 = -1/6$ y $w_2 = 2/3$.
     """)
 
     st.info("Nota: El método es sensible a los parámetros. Si la raíz de B2 se vuelve negativa, reduzca el paso de tiempo dt.")
